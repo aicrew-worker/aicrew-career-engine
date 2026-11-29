@@ -4,7 +4,7 @@
 
 ![Career Crew: local review today; server agents and mobile approval planned](docs/assets/hero.en.svg)
 
-The open-source engine for a job-search agent that uses resume evidence to find relevant openings, prepare application materials, and track applications approved by the user. **The current v0.1 is a local review tool.** Automated web search, application submission, server scheduling, and mobile notifications are part of the **target design** below and are not implemented yet.
+The open-source engine for a job-search agent that uses resume evidence to find relevant openings, prepare application materials, and track applications approved by the user. **The Python v0.1 remains a local review tool.** The dependency-free `cloud/` modules now retrieve configured public ATS feeds and screen them against resume evidence. Scheduling, storage, mobile approval, and credentials belong to a separately deployed private service; this repository does not submit applications.
 
 The engine reuses AIHawk's resume-reading and job-site detection modules. It is not a fork that runs the complete AIHawk automatic application system. The code uses the MIT license, and examples contain fictional data only.
 
@@ -16,7 +16,7 @@ The engine reuses AIHawk's resume-reading and job-site detection modules. It is 
 | Capability | Current v0.1 | Next implementation |
 | --- | --- | --- |
 | Resume analysis | Read text and extract evidence sentence IDs | Career and preference profiles confirmed by the user |
-| Job discovery | Compare supplied job postings | Scheduled server searches and collection of new postings |
+| Job discovery | Public Ashby, Greenhouse, and Lever feed modules; supplied-posting review | Scheduled execution in a private server service |
 | Matching | Word overlap, evidence links, and prior-record checks | Required-qualification checks and evidence-based recommendations |
 | Application writing | Original career excerpts and review packets | Fact-checked, tailored resumes and answers |
 | Review and approval | Local draft review and approval; edits revoke approval | Batch approval of selected applications on mobile |
@@ -43,7 +43,7 @@ The names below describe **logical roles in the target system**. They do not mea
 <img src="docs/assets/icons/discovery.svg" width="40" height="40" alt="" />
 <h3>02 · Discovery</h3>
 <p><strong>Find the opportunities</strong><br/>Collect relevant postings from permitted sources.</p>
-<p><sub>PLANNED · Scheduled discovery</sub></p>
+<p><sub>PARTIAL · Public feeds; private scheduling</sub></p>
 </td>
 </tr>
 <tr>
@@ -102,8 +102,8 @@ The names below describe **logical roles in the target system**. They do not mea
 | Role | Input → output | Target execution location | Current code / status |
 | --- | --- | --- | --- |
 | **Profile Agent** — career analysis | Resume and user answers → confirmed profile with sources and a version | Server research worker | Partially implemented in `vendor/aihawk.py:read_resume` and `core.py:evidence` |
-| **Discovery Agent** — job discovery | Confirmed profile and search criteria → posting snapshots with URLs and collection times | Server research worker receiving scheduled jobs | Not implemented |
-| **Match Agent** — fit review | Profile, posting, and application history → evidence, mismatches, and clarification questions | Server research worker | `core.py:compare` implements only word comparison and prior-record checks |
+| **Discovery Agent** — job discovery | Confirmed profile and search criteria → posting snapshots with URLs and collection times | Server research worker receiving scheduled jobs | `cloud/discovery.mjs`: configured public feeds; scheduler supplied privately |
+| **Match Agent** — fit review | Profile, posting, and application history → evidence, mismatches, and clarification questions | Server research worker | `cloud/matching.mjs`: explicit filters, exact resume excerpts, unknowns, and duplicate checks; Python `core.py:compare` remains available |
 | **Application Writer Agent** — application drafting | Confirmed experience and selected posting → draft documents and answers with evidence | Server research worker | Partially implemented in `create_draft`, `render_packet`, and optional `llm.select_evidence` |
 | **Verification Agent** — fact checking | Draft, source, and posting → review results and pending approvals | Server research worker plus rule checks | `validate_draft` only checks consistency with the source text |
 | **Submission Agent** — application execution | Valid approval for an individual application and the exact document version → receipt evidence or a hold | Isolated server browser worker | Not implemented; current site detection does not submit applications |
@@ -226,6 +226,10 @@ Use `--resume /absolute/path/resume.txt` to replace the resume. DOCX is supporte
 
 For the optional LLM integration, set `CAREER_LLM_KEY`, `CAREER_LLM_MODEL`, and optionally `CAREER_LLM_BASE_URL`. `select_evidence(..., consent=True)` sends resume evidence and a posting to an HTTPS model provider and may incur charges. Only returned IDs from existing evidence are accepted; no new career statements are generated. The default run does not call an external model.
 
+## Cloud discovery modules
+
+See the [API, supported feeds, limits, and review semantics](docs/cloud-discovery.md). Board lists, resume text, search preferences, history, notifications, and secrets remain private. Results are candidates for human review, not verified qualifications.
+
 ## Implementation sequence and validation
 
 1. Server-side profile and criteria management, scheduled discovery from permitted sources, and duplicate checks.
@@ -233,6 +237,6 @@ For the optional LLM integration, set `CAREER_LLM_KEY`, `CAREER_LLM_MODEL`, and 
 3. Approved submission, receipt verification, and failure handoffs, starting with a limited set of job sites.
 4. Extensions for replies, interview preparation, and follow-up management.
 
-Current v0.1 verification consists of 29 local tests across the two repositories. GitHub CI has not run yet. `docs/ci-templates/` contains inactive examples and does not perform automatic merging or deployment.
+Public engine verification: `node --test tests/cloud/*.test.mjs cloud/tests/*.test.mjs` and `python3 -m unittest discover -s tests -v`. These are local checks; they do not establish a deployed scheduler or a submitted application. `.github/workflows/ci.yml` runs Python and Node checks and displays the proposed PR description on branch pushes and PRs. It does not merge or deploy. `docs/ci-templates/` remains inactive reference material.
 
 [AIHawk attribution and modification scope](THIRD_PARTY.md) · [MIT license](LICENSE) · [Upstream notice](UPSTREAM_NOTICE). AIHawk's browser execution, remote matching, and job database are not included. This is not an official service of that project.
