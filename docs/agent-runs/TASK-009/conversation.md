@@ -31,3 +31,9 @@ Real feed verification exposed the original response-size limit as too restricti
 Prepared `summary.md` from accepted implementation and test evidence. Added `.github/workflows/ci.yml`: branch pushes and PRs run Python 3.11 and Node 22 suites, read-only contents permission, no persisted checkout credentials, ten-minute timeout, and a job-summary rendering of the proposed PR body. No PR publication, comments, auto-merge, or deployment. Independent QA should verify this workflow before the parent publishes the branch.
 
 QA also reviewed `.github/workflows/ci.yml`: the branch/PR workflow runs both Python and Node suites, uses read-only repository permissions and non-persistent checkout credentials, and displays the fixed Operations summary as job output. It performs no comments, merge, or deployment. Workflow configuration is accepted for review; a remote Actions result has not yet been observed.
+
+## Independent QA — final operations documentation
+
+Accepted the documentation-only update after checking both README languages and the hero SVG labels. Current capability tables distinguish local v0.1, the separate private v0.2 pilot, and future writing/submission/follow-up work. Approval semantics are explicitly different between v0.1 reviewed materials and v0.2 permission to prepare. Scheduler wording reflects daily run records, leases, deduplication, delivery state, and explicit recovery rather than unimplemented general work queues.
+
+The public engine remains described as a library without hosted accounts or personal data. The private pilot's deployment and enabled schedule are attributed to Operations evidence; actual phone push receipt and real-device approval remain unverified, and no application submission is claimed. This review changed no runtime code and required no repeat runtime test run. No private deployment addresses or personal runtime data were introduced in the reviewed documentation.
