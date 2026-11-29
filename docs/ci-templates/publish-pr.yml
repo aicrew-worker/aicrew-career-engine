@@ -1,0 +1,33 @@
+name: Publish accepted task PR
+on:
+  workflow_run:
+    workflows: [Career CI]
+    types: [completed]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open reviewed task PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" =~ ^codex/task-[0-9]+-[a-z0-9-]+$ ]] || exit 0
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq '.object.sha')" == "$TESTED_SHA" ]] || exit 0
+          gh api --method GET "repos/$GH_REPO/contents/docs/agent-runs/TASK-005/summary.md" -f ref="$TESTED_SHA" --jq '.content' | base64 --decode > "$RUNNER_TEMP/body.md"
+          NUMBER=$(gh pr list --head "$BRANCH" --base main --json number --jq '.[0].number // empty')
+          if [[ -z "$NUMBER" ]]; then
+            if ! gh pr create --base main --head "$BRANCH" --title "Career Crew: local evidence-based job review MVP" --body-file "$RUNNER_TEMP/body.md"; then
+              echo "::notice::Repository policy prevents bot PR creation. Owner must create the review PR; no permissions were changed."
+            fi
+          else
+            gh pr edit "$NUMBER" --body-file "$RUNNER_TEMP/body.md"
+          fi

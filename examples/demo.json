@@ -1,0 +1,12 @@
+{
+  "resume_text": "Alex Example\nSoftware Engineer at Example Systems, 2020–2025.\nBuilt Python backend services and automated testing for developer tools.\nDeveloped retrieval workflows and evaluated search quality for internal knowledge systems.\nLed product planning and delivery across engineering and design teams.\nImplemented observability and CI pipelines for reliable releases.",
+  "resume_source": "Synthetic example — not a real candidate",
+  "resume_status": "Synthetic fixture",
+  "criteria": {"preferred_roles": ["Developer productivity", "Applied AI"], "locations": ["Example City"], "salary_review": "Verify manually"},
+  "jobs": [
+    {"id":"demo-1","company":"Example Labs","title":"Developer Productivity Engineer","url":"https://example.com/jobs/dev-tools","description":"Build Python developer tools and testing infrastructure.\nDevelop CI pipelines and improve observability.","requirements":["Python backend engineering","Developer tools and automated testing","Kubernetes production operations"],"location":"Example City","live_status":"unverified"},
+    {"id":"demo-2","company":"Sample AI","title":"Applied AI Engineer","url":"https://example.com/jobs/applied-ai","description":"Develop retrieval workflows for enterprise search.\nEvaluate search quality and build Python services.","requirements":["Retrieval workflows and evaluation","Python backend services","Model training with distributed GPU clusters"],"location":"Remote","live_status":"unverified"},
+    {"id":"demo-3","company":"Fictional Robotics","title":"Embedded Robotics Engineer","url":"https://example.com/jobs/robotics","description":"Write embedded C firmware and implement motor control.\nDesign real-time electronics and robotic actuators.","requirements":["Embedded C firmware","Motor control and electronics"],"location":"Example Town","live_status":"unverified"}
+  ],
+  "history": [{"id":"demo-1","company":"Example Labs","title":"Developer Productivity Engineer","url":"https://example.com/jobs/dev-tools?utm_source=test","status":"draft"}]
+}
