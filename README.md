@@ -1,126 +1,128 @@
 # Career Crew Engine
 
-이력서를 근거로 적합한 공고를 찾고, 지원 자료를 준비하며, 사용자가 승인한 지원을 추적하는 구직 에이전트의 공개 엔진입니다. **현재 v0.1은 로컬 검토 도구입니다.** 인터넷 자동 검색·지원 제출·서버 예약 실행·모바일 알림은 아래의 **목표 설계**이며 아직 구현되지 않았습니다.
+**English** | [한국어](README.ko.md)
 
-AIHawk에서 이력서 읽기와 채용 사이트 판별 모듈을 재사용했습니다. 전체 AIHawk 자동지원 시스템을 실행하는 포크는 아닙니다. 코드에는 MIT 라이선스를 적용하며 예제는 가상 데이터만 포함합니다.
+The open-source engine for a job-search agent that uses resume evidence to find relevant openings, prepare application materials, and track applications approved by the user. **The current v0.1 is a local review tool.** Automated web search, application submission, server scheduling, and mobile notifications are part of the **target design** below and are not implemented yet.
 
-## 현재 구현과 목표
+The engine reuses AIHawk's resume-reading and job-site detection modules. It is not a fork that runs the complete AIHawk automatic application system. The code uses the MIT license, and examples contain fictional data only.
 
-| 기능 | 현재 v0.1 | 다음 구현 |
+## Current implementation and target capabilities
+
+| Capability | Current v0.1 | Next implementation |
 | --- | --- | --- |
-| 이력서 분석 | 텍스트 읽기, 근거 문장 ID 추출 | 사용자 확인을 거친 경력·조건 프로필 |
-| 공고 탐색 | 입력한 공고 비교 | 서버의 주기적 탐색·신규 공고 수집 |
-| 매칭 | 단어 일치율, 근거 연결, 이전 기록 확인 | 필수조건 판별과 근거 기반 추천 |
-| 지원서 작성 | 원문 경력 발췌와 검토 패킷 | 사실 검증을 거친 맞춤 이력서·답변 |
-| 검토·승인 | 로컬 초안 검토·승인, 수정 시 승인 해제 | 모바일에서 선택한 지원 건 일괄 승인 |
-| 제출·추적 | 미구현 | 허용된 채용 사이트 제출과 접수 확인 |
-| LLM | 명시적 동의 후 기존 근거 ID 선택 기능 | 분석·작성 에이전트의 검증 가능한 출력 |
+| Resume analysis | Read text and extract evidence sentence IDs | Career and preference profiles confirmed by the user |
+| Job discovery | Compare supplied job postings | Scheduled server searches and collection of new postings |
+| Matching | Word overlap, evidence links, and prior-record checks | Required-qualification checks and evidence-based recommendations |
+| Application writing | Original career excerpts and review packets | Fact-checked, tailored resumes and answers |
+| Review and approval | Local draft review and approval; edits revoke approval | Batch approval of selected applications on mobile |
+| Submission and tracking | Not implemented | Submission to supported, permitted job sites and receipt verification |
+| LLM | Select existing evidence IDs after explicit consent | Verifiable outputs from analysis and writing agents |
 
-현재 점수는 합격 확률이나 자격 판정이 아닙니다. 연봉·지역·취업 자격 등 복합 조건은 수동 확인이 필요합니다. LLM 연결은 모의 응답으로 테스트했으며 실제 유료 호출은 검증하지 않았습니다.
+The current score is not a hiring probability or eligibility determination. Compound conditions such as salary, location, and work authorization need manual review. The LLM integration has been tested with mock responses; live paid calls have not been verified.
 
-## 에이전트 역할
+## Agent roles
 
-아래 이름은 **목표 시스템의 논리적 역할**입니다. 지금 독립적으로 실행되는 일곱 개의 LLM 에이전트가 있다는 뜻은 아닙니다. 독립 작업은 병렬 실행하고, 검증·승인·제출은 순서와 상태를 지킵니다.
+The names below describe **logical roles in the target system**. They do not mean that seven independent LLM agents are currently running. Independent tasks can run in parallel, while verification, approval, and submission follow the required order and state transitions.
 
-| 역할 | 입력 → 산출물 | 목표 실행 위치 | 현재 대응 코드 / 상태 |
+| Role | Input → output | Target execution location | Current code / status |
 | --- | --- | --- | --- |
-| **Profile Agent** 경력 분석 | 이력서·사용자 답변 → 출처와 버전이 있는 확인된 프로필 | 서버 연구 워커 | `vendor/aihawk.py:read_resume`, `core.py:evidence` 일부 구현 |
-| **Discovery Agent** 공고 탐색 | 확인된 프로필·검색 조건 → URL·수집 시점이 있는 공고 스냅샷 | 예약 작업을 받는 서버 연구 워커 | 미구현 |
-| **Match Agent** 적합도 검토 | 프로필·공고·지원 이력 → 근거·불일치·확인 질문 | 서버 연구 워커 | `core.py:compare` 단어 비교·이전 기록 확인만 구현 |
-| **Application Writer Agent** 지원서 작성 | 확인된 경력·선택 공고 → 문서·답변 초안과 근거 | 서버 연구 워커 | `create_draft`, `render_packet`, 선택형 `llm.select_evidence` 일부 구현 |
-| **Verification Agent** 사실 검수 | 초안·원본·공고 → 검수 결과·승인 대기 목록 | 서버 연구 워커 + 규칙 검사 | `validate_draft` 원문 일치 검사만 구현 |
-| **Submission Agent** 지원 실행 | 유효한 건별 승인·정확한 문서 버전 → 접수 증거 또는 보류 | 격리된 서버 브라우저 워커 | 미구현; 현재 사이트 판별은 제출 기능이 아님 |
-| **Follow-up Agent** 진행 추적 | 접수 증거·허용된 회신 정보 → 상태·다음 행동 제안 | 서버 연구 워커 | 미구현; 외부 메시지 발송은 별도 승인 |
+| **Profile Agent** — career analysis | Resume and user answers → confirmed profile with sources and a version | Server research worker | Partially implemented in `vendor/aihawk.py:read_resume` and `core.py:evidence` |
+| **Discovery Agent** — job discovery | Confirmed profile and search criteria → posting snapshots with URLs and collection times | Server research worker receiving scheduled jobs | Not implemented |
+| **Match Agent** — fit review | Profile, posting, and application history → evidence, mismatches, and clarification questions | Server research worker | `core.py:compare` implements only word comparison and prior-record checks |
+| **Application Writer Agent** — application drafting | Confirmed experience and selected posting → draft documents and answers with evidence | Server research worker | Partially implemented in `create_draft`, `render_packet`, and optional `llm.select_evidence` |
+| **Verification Agent** — fact checking | Draft, source, and posting → review results and pending approvals | Server research worker plus rule checks | `validate_draft` only checks consistency with the source text |
+| **Submission Agent** — application execution | Valid approval for an individual application and the exact document version → receipt evidence or a hold | Isolated server browser worker | Not implemented; current site detection does not submit applications |
+| **Follow-up Agent** — progress tracking | Receipt evidence and permitted reply information → status and suggested next actions | Server research worker | Not implemented; sending external messages requires separate approval |
 
-경력·학위·기술·취업 자격이 불명확하면 질문으로 남깁니다. 이력서의 새 초안을 자동으로 확정 프로필로 승격하지 않습니다. 이력서와 공고에 포함된 문구는 데이터이며 에이전트 명령으로 실행하지 않습니다.
+Unclear experience, degrees, skills, or work authorization remain questions for the user. A new resume draft is not automatically promoted to a confirmed profile. Text within resumes and job postings is data, not executable agent instructions.
 
-**Scheduler / Orchestrator**는 예약·작업 분배·재시도·상태를 관리하는 일반 서버 코드입니다. **Approval / Notification Service**는 사용자 인증·승인 유효성·알림을 관리합니다. 두 서비스의 권한 판정을 LLM에 맡기지 않습니다.
+The **Scheduler / Orchestrator** is ordinary server code that manages schedules, work distribution, retries, and state. The **Approval / Notification Service** manages user authentication, approval validity, and notifications. Neither service delegates authorization decisions to an LLM.
 
-## 현재 구조 — 로컬 v0.1
+## Current architecture — local v0.1
 
 ```mermaid
 flowchart LR
-  U[사용자] --> UI[별도 비공개 로컬 웹 UI]
-  I[이력서와 입력 공고] --> E[공개 엔진]
+  U[User] --> UI[Separate private local web UI]
+  I[Resume and supplied job postings] --> E[Open-source engine]
   UI --> E
-  E --> R[AIHawk 기반 이력서 읽기와 사이트 판별]
-  R --> M[단어 비교와 근거 선택]
-  M --> D[초안 검수와 로컬 승인]
-  D --> P[검토용 문서 내려받기]
-  UI --> L[(Git 밖 로컬 실행 자료)]
-  E -. 명시적 동의와 설정 .-> AI[선택형 외부 LLM]
+  E --> R[AIHawk-based resume reading and site detection]
+  R --> M[Word comparison and evidence selection]
+  M --> D[Draft verification and local approval]
+  D --> P[Download review documents]
+  UI --> L[(Local runtime data outside Git)]
+  E -. Explicit consent and configuration .-> AI[Optional external LLM]
 ```
 
-로컬 앱을 쓰는 동안 컴퓨터가 켜져 있어야 합니다. 현재의 `approved`는 **검토 자료 승인**이며 외부 지원 제출 권한이 아닙니다.
+The computer must remain on while using the local app. The current `approved` state means **approval of review materials**, not permission to submit an external application.
 
-## 목표 구조 — 컴퓨터를 꺼도 실행되는 서비스
+## Target architecture — a service that runs while the computer is off
 
 ```mermaid
 flowchart TB
-  PHONE[모바일 웹 승인함 / 향후 PWA] --> API
-  subgraph PRIVATE[비공개 서버 서비스 - 계획]
-    API[인증된 서비스 API] --> DB[(프로필 버전과 작업 상태 DB)]
+  PHONE[Mobile web approval inbox / future PWA] --> API
+  subgraph PRIVATE[Private server service - planned]
+    API[Authenticated service API] --> DB[(Profile versions and task state DB)]
     API --> Q
-    CLOCK[예약 스케줄러] --> Q[지속성 작업 큐]
-    Q --> RW[연구 워커: Profile / Discovery / Match / Writer / Verification]
-    RW --> INBOX[승인 대기함]
-    INBOX --> N[알림 서비스]
-    API --> GATE[건별 승인 검증]
-    GATE --> SQ[제출 작업 큐]
-    SQ --> BW[격리 브라우저 워커: Submission]
-    BW --> F[접수 검증과 Follow-up]
+    CLOCK[Scheduler] --> Q[Durable task queue]
+    Q --> RW[Research workers: Profile / Discovery / Match / Writer / Verification]
+    RW --> INBOX[Pending approval inbox]
+    INBOX --> N[Notification service]
+    API --> GATE[Per-application approval validation]
+    GATE --> SQ[Submission queue]
+    SQ --> BW[Isolated browser worker: Submission]
+    BW --> F[Receipt verification and Follow-up]
     F --> DB
     F --> N
     RW --> DB
-    API --> STORE[(비공개 문서 저장소)]
+    API --> STORE[(Private document storage)]
     BW --> STORE
-    subgraph LIB[MIT 공개 소스 - 비공개 서버 안에서 실행]
-      CORE[근거 모델 / 매칭 / 초안 검사 / 확장 계약]
+    subgraph LIB[MIT open-source code - running inside the private server]
+      CORE[Evidence model / matching / draft checks / extension contracts]
     end
     RW --> CORE
   end
-  BW --> ATS[허용된 기업 채용 사이트]
-  N --> CHANNEL[사용자 선택: Telegram / Slack / 이메일 / Web Push]
+  BW --> ATS[Permitted company job sites]
+  N --> CHANNEL[User choice: Telegram / Slack / email / Web Push]
   CHANNEL --> PHONE
 ```
 
-여기서 공개 엔진은 **소스코드 공개 범위**이며 공개 API나 공개 데이터 서버가 아닙니다. 해당 라이브러리는 비공개 워커 안에서 실행하고, 개인 자료는 Git 밖의 비공개 저장소에 둡니다.
+Here, an open-source engine refers to **the scope of source-code publication**, not a public API or public data server. The library runs inside private workers, and personal data resides in private storage outside Git.
 
-서버가 작업과 브라우저 세션을 소유하므로 개인 PC의 전원이나 데스크톱 세션에 의존하지 않습니다. 이는 배포 후의 목표 동작이며 현재 클라우드 서비스가 운영 중인 것은 아닙니다. 공개 엔진만 설치한다고 서버·알림·자동지원 서비스가 생기지 않습니다.
+The server owns tasks and browser sessions, so operation does not depend on the user's PC being on or their desktop session remaining active. This is the intended behavior after deployment; no cloud service is currently operating. Installing the open-source engine alone does not provide a server, notifications, or automatic application service.
 
-## 모바일 승인 추천
+## Recommended mobile approval flow
 
-**모바일 웹 승인함을 기준 화면으로 두고, 개인용 Telegram 알림을 먼저 연결하는 방안**을 제안합니다. 업무용 Slack과 이메일도 같은 승인함으로 연결할 수 있습니다. 처음부터 네이티브 앱을 만들 필요는 없으며, 이후 PWA 알림을 추가합니다.
+The proposal is to **use a mobile web approval inbox as the main screen and connect personal Telegram notifications first**. Workplace Slack and email can link to the same inbox. A native app is not required initially; PWA notifications can follow later.
 
-- 매일 정해진 시각에 후보를 묶어 알리고, 사용자가 문서·답변을 확인한 **선택한 5건만** 한 번에 승인하는 방식입니다. 숫자와 시간은 설정값입니다.
-- 승인은 사용자·공고·프로필·문서 버전·만료 시점에 연결합니다. 내용이 바뀌면 다시 승인받으며, 무응답은 승인이 아닙니다.
-- 메신저에는 최소 요약과 로그인된 승인함 링크를 보냅니다. 알림을 누르거나 링크를 열기만 해서는 승인되지 않습니다.
-- CAPTCHA·새 로그인·필수 확인 선언이 필요하면 모바일에서 직접 처리할 수 있는 인계 화면을 제공하거나 보류합니다. 모든 사이트의 무인 제출을 보장하지 않습니다.
-- 알림 전달 실패 시에도 승인 대기함에는 작업이 남습니다. 휴대폰 알림은 서버 작업 실행 장치가 아닙니다.
+- Send a daily batch of candidates at a configured time. After reviewing documents and answers, the user approves **only the five selected applications** in one action. The count and time are configurable.
+- Bind approval to the user, posting, profile, document version, and expiration time. Changes require new approval; silence is not consent.
+- Send only a minimal summary and a link to the authenticated inbox through messaging channels. Tapping a notification or opening a link does not approve anything.
+- If a CAPTCHA, new login, or required declaration is needed, provide a handoff the user can complete on mobile, or place the task on hold. Unattended submission is not guaranteed for every site.
+- Tasks remain in the approval inbox even if notification delivery fails. Phone notifications do not execute server tasks.
 
-[전체 승인·운영 설계](docs/architecture.md) · [Telegram 버튼](https://core.telegram.org/bots/features) · [Slack 상호작용](https://docs.slack.dev/interactivity/handling-user-interaction/) · [iOS 홈 화면 웹앱 알림 조건](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+[Full approval and operations design (Korean)](docs/architecture.md) · [Telegram buttons](https://core.telegram.org/bots/features) · [Slack interactions](https://docs.slack.dev/interactivity/handling-user-interaction/) · [iOS Home Screen web app notification requirements](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
-## 공개와 비공개 경계
+## Public and private boundaries
 
-| 공개 엔진 | 별도 비공개 서비스 | Git에 넣지 않는 실행 자료 |
+| Open-source engine | Separate private service | Runtime data excluded from Git |
 | --- | --- | --- |
-| 현재 근거 모델·비교·초안 검사, 가상 테스트 | 현재 로컬 UI·상태 저장 | 이력서·연락처·지원 이력·생성 문서 |
-| 향후 범용 에이전트·연결 인터페이스 | 향후 계정·서버 예약·승인·알림·과금·운영 | 세션·키·접수 화면·개인 로그 |
+| Current evidence model, comparison, draft checks, and fictional tests | Current local UI and state persistence | Resumes, contact details, application history, and generated documents |
+| Future general-purpose agents and integration interfaces | Future accounts, server scheduling, approval, notifications, billing, and operations | Sessions, keys, receipt screens, and personal logs |
 
-공개 코드는 재사용할 수 있습니다. 유료 서비스는 지속적인 실행·개인 설정·오류 복구·지원 관리의 운영을 제공할 계획입니다. 코드 라이선스가 공고 데이터의 이용 권리까지 부여하지는 않습니다.
+The public code can be reused. The paid service is planned to provide ongoing execution, personal configuration, error recovery, and application management. The code license does not grant rights to use job-posting data.
 
-## 로컬 실행
+## Run locally
 
-Python 3.9 이상, 필수 외부 의존성 없음. 저장소 루트에서 실행합니다.
+Python 3.9 or later is required, with no mandatory external dependencies. Run from the repository root:
 
 ```sh
 python3 -m career_crew --bundle examples/demo.json
 python3 -m unittest discover -s tests -v
 ```
 
-`--resume /absolute/path/resume.txt`로 이력서를 교체할 수 있습니다. DOCX는 기본 지원하며 PDF는 선택 의존성 `pypdf`가 필요합니다. 스캔 PDF의 OCR은 제공하지 않습니다.
+Use `--resume /absolute/path/resume.txt` to replace the resume. DOCX is supported by default; PDF requires the optional `pypdf` dependency. OCR for scanned PDFs is not provided.
 
-### 입력 계약
+### Input contract
 
 ```json
 {
@@ -133,17 +135,17 @@ python3 -m unittest discover -s tests -v
 }
 ```
 
-`requirements`, `location`, `posted_at`, `checked_at`, `snapshot_date`, `imported_at`은 선택 항목입니다. ID는 중복될 수 없으며 날짜·문자 필드는 문자열입니다. `live_status`는 `open`, `closed`, `unverified` 중 하나입니다. 이전 기록 자체는 제출 증거가 아닙니다.
+`requirements`, `location`, `posted_at`, `checked_at`, `snapshot_date`, and `imported_at` are optional. IDs must be unique, and date/text fields are strings. `live_status` must be `open`, `closed`, or `unverified`. A prior record alone is not proof of submission.
 
-선택형 LLM에는 `CAREER_LLM_KEY`, `CAREER_LLM_MODEL`, 선택적으로 `CAREER_LLM_BASE_URL`을 설정합니다. `select_evidence(..., consent=True)`가 이력서 근거와 공고를 HTTPS 모델 제공자에게 보내며 이용료가 발생할 수 있습니다. 반환된 기존 근거 ID만 허용하고 새 경력 문장은 만들지 않습니다. 기본 실행은 외부 모델을 호출하지 않습니다.
+For the optional LLM integration, set `CAREER_LLM_KEY`, `CAREER_LLM_MODEL`, and optionally `CAREER_LLM_BASE_URL`. `select_evidence(..., consent=True)` sends resume evidence and a posting to an HTTPS model provider and may incur charges. Only returned IDs from existing evidence are accepted; no new career statements are generated. The default run does not call an external model.
 
-## 구현 순서와 검증
+## Implementation sequence and validation
 
-1. 서버 프로필·조건 관리, 허용된 출처의 예약 탐색과 중복 확인.
-2. 모바일 승인함, 묶음 알림과 건별 버전 승인.
-3. 제한된 채용 사이트부터 승인된 제출·접수 검증·실패 인계.
-4. 회신·면접 준비·후속 관리 확장.
+1. Server-side profile and criteria management, scheduled discovery from permitted sources, and duplicate checks.
+2. Mobile approval inbox, batch notifications, and per-application version approvals.
+3. Approved submission, receipt verification, and failure handoffs, starting with a limited set of job sites.
+4. Extensions for replies, interview preparation, and follow-up management.
 
-현재 v0.1 검수는 두 저장소 합계 로컬 테스트 29개입니다. GitHub CI는 아직 실행되지 않았습니다. `docs/ci-templates/`는 비활성 예제이며 자동 병합·배포를 수행하지 않습니다.
+Current v0.1 verification consists of 29 local tests across the two repositories. GitHub CI has not run yet. `docs/ci-templates/` contains inactive examples and does not perform automatic merging or deployment.
 
-[AIHawk 출처와 수정 범위](THIRD_PARTY.md) · [MIT 라이선스](LICENSE) · [원본 고지](UPSTREAM_NOTICE). AIHawk의 브라우저 실행·원격 매칭·공고 데이터베이스는 포함하지 않으며 해당 프로젝트의 공식 서비스가 아닙니다.
+[AIHawk attribution and modification scope](THIRD_PARTY.md) · [MIT license](LICENSE) · [Upstream notice](UPSTREAM_NOTICE). AIHawk's browser execution, remote matching, and job database are not included. This is not an official service of that project.
