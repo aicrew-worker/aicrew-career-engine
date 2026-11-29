@@ -2,11 +2,16 @@
 
 [English](README.md) | **한국어**
 
+![Career Crew: 현재는 로컬 검토, 서버 에이전트와 모바일 승인은 계획](docs/assets/hero.ko.svg)
+
 이력서를 근거로 적합한 공고를 찾고, 지원 자료를 준비하며, 사용자가 승인한 지원을 추적하는 구직 에이전트의 공개 엔진입니다. **현재 v0.1은 로컬 검토 도구입니다.** 인터넷 자동 검색·지원 제출·서버 예약 실행·모바일 알림은 아래의 **목표 설계**이며 아직 구현되지 않았습니다.
 
 AIHawk에서 이력서 읽기와 채용 사이트 판별 모듈을 재사용했습니다. 전체 AIHawk 자동지원 시스템을 실행하는 포크는 아닙니다. 코드에는 MIT 라이선스를 적용하며 예제는 가상 데이터만 포함합니다.
 
 ## 현재 구현과 목표
+
+<details>
+<summary>현재 기능과 계획 기능 비교 보기</summary>
 
 | 기능 | 현재 v0.1 | 다음 구현 |
 | --- | --- | --- |
@@ -18,11 +23,81 @@ AIHawk에서 이력서 읽기와 채용 사이트 판별 모듈을 재사용했�
 | 제출·추적 | 미구현 | 허용된 채용 사이트 제출과 접수 확인 |
 | LLM | 명시적 동의 후 기존 근거 ID 선택 기능 | 분석·작성 에이전트의 검증 가능한 출력 |
 
+</details>
+
 현재 점수는 합격 확률이나 자격 판정이 아닙니다. 연봉·지역·취업 자격 등 복합 조건은 수동 확인이 필요합니다. LLM 연결은 모의 응답으로 테스트했으며 실제 유료 호출은 검증하지 않았습니다.
 
 ## 에이전트 역할
 
 아래 이름은 **목표 시스템의 논리적 역할**입니다. 지금 독립적으로 실행되는 일곱 개의 LLM 에이전트가 있다는 뜻은 아닙니다. 독립 작업은 병렬 실행하고, 검증·승인·제출은 순서와 상태를 지킵니다.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/profile.svg" width="40" height="40" alt="" />
+<h3>01 · Profile</h3>
+<p><strong>이력서 이해</strong><br/>확인된 경력을 출처가 있는 프로필로 정리합니다.</p>
+<p><sub>일부 구현 · 이력서 읽기와 근거 ID</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/discovery.svg" width="40" height="40" alt="" />
+<h3>02 · Discovery</h3>
+<p><strong>기회 탐색</strong><br/>허용된 출처에서 조건에 맞는 공고를 수집합니다.</p>
+<p><sub>계획 · 예약 공고 탐색</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/match.svg" width="40" height="40" alt="" />
+<h3>03 · Match</h3>
+<p><strong>적합도 설명</strong><br/>필수조건·경력 근거·이전 지원 기록을 비교합니다.</p>
+<p><sub>일부 구현 · 단어 비교와 이전 기록 확인</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/writer.svg" width="40" height="40" alt="" />
+<h3>04 · Application Writer</h3>
+<p><strong>지원 자료 준비</strong><br/>확인된 경력 사실을 사용해 지원 자료를 만듭니다.</p>
+<p><sub>일부 구현 · 원문 발췌와 검토 패킷</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/verification.svg" width="40" height="40" alt="" />
+<h3>05 · Verification</h3>
+<p><strong>승인 전 검수</strong><br/>초안을 원본 근거와 비교하고 확인할 부분을 찾습니다.</p>
+<p><sub>일부 구현 · 원문 일치 검사</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/approval.svg" width="40" height="40" alt="" />
+<h3>YOU · 사용자 승인</h3>
+<p><strong>최종 결정</strong><br/>제출 전에 선택한 지원 건과 정확한 버전을 승인합니다.</p>
+<p><sub>현재 · 자료 검토, 모바일 승인 단계는 계획</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/submission.svg" width="40" height="40" alt="" />
+<h3>06 · Submission</h3>
+<p><strong>승인된 작업 실행</strong><br/>승인된 지원만 제출하고, 불확실한 경우 보류합니다.</p>
+<p><sub>계획 · 현재 제출 경로 없음</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/followup.svg" width="40" height="40" alt="" />
+<h3>07 · Follow-up</h3>
+<p><strong>진행 결과 추적</strong><br/>접수를 확인하고, 상태와 다음 행동을 정리합니다.</p>
+<p><sub>계획 · 외부 메시지는 별도 승인</sub></p>
+</td>
+</tr>
+</table>
+
+### 계획된 팀의 업무 흐름
+
+![계획: 탐색 → 준비 → 사용자 승인 → 승인된 제출과 진행 추적](docs/assets/workflow.ko.svg)
+
+**계획된 흐름:** Profile / Discovery / Match → Writer / Verification → **사용자가 선택한 버전 승인** → Submission / Follow-up. 운영 중인 서비스가 아닌 목표 설계 요약입니다.
+
+<details>
+<summary>역할별 입력·산출물·구현 경계 자세히 보기</summary>
 
 | 역할 | 입력 → 산출물 | 목표 실행 위치 | 현재 대응 코드 / 상태 |
 | --- | --- | --- | --- |
@@ -34,11 +109,16 @@ AIHawk에서 이력서 읽기와 채용 사이트 판별 모듈을 재사용했�
 | **Submission Agent** 지원 실행 | 유효한 건별 승인·정확한 문서 버전 → 접수 증거 또는 보류 | 격리된 서버 브라우저 워커 | 미구현; 현재 사이트 판별은 제출 기능이 아님 |
 | **Follow-up Agent** 진행 추적 | 접수 증거·허용된 회신 정보 → 상태·다음 행동 제안 | 서버 연구 워커 | 미구현; 외부 메시지 발송은 별도 승인 |
 
+</details>
+
 경력·학위·기술·취업 자격이 불명확하면 질문으로 남깁니다. 이력서의 새 초안을 자동으로 확정 프로필로 승격하지 않습니다. 이력서와 공고에 포함된 문구는 데이터이며 에이전트 명령으로 실행하지 않습니다.
 
 **Scheduler / Orchestrator**는 예약·작업 분배·재시도·상태를 관리하는 일반 서버 코드입니다. **Approval / Notification Service**는 사용자 인증·승인 유효성·알림을 관리합니다. 두 서비스의 권한 판정을 LLM에 맡기지 않습니다.
 
 ## 현재 구조 — 로컬 v0.1
+
+<details>
+<summary>로컬 구조 그림 펼치기</summary>
 
 ```mermaid
 flowchart LR
@@ -53,9 +133,14 @@ flowchart LR
   E -. 명시적 동의와 설정 .-> AI[선택형 외부 LLM]
 ```
 
+</details>
+
 로컬 앱을 쓰는 동안 컴퓨터가 켜져 있어야 합니다. 현재의 `approved`는 **검토 자료 승인**이며 외부 지원 제출 권한이 아닙니다.
 
 ## 목표 구조 — 컴퓨터를 꺼도 실행되는 서비스
+
+<details>
+<summary>목표 서버 구조 그림 펼치기</summary>
 
 ```mermaid
 flowchart TB
@@ -85,6 +170,8 @@ flowchart TB
   N --> CHANNEL[사용자 선택: Telegram / Slack / 이메일 / Web Push]
   CHANNEL --> PHONE
 ```
+
+</details>
 
 여기서 공개 엔진은 **소스코드 공개 범위**이며 공개 API나 공개 데이터 서버가 아닙니다. 해당 라이브러리는 비공개 워커 안에서 실행하고, 개인 자료는 Git 밖의 비공개 저장소에 둡니다.
 

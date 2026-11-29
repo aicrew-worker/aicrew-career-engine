@@ -2,11 +2,16 @@
 
 **English** | [한국어](README.ko.md)
 
+![Career Crew: local review today; server agents and mobile approval planned](docs/assets/hero.en.svg)
+
 The open-source engine for a job-search agent that uses resume evidence to find relevant openings, prepare application materials, and track applications approved by the user. **The current v0.1 is a local review tool.** Automated web search, application submission, server scheduling, and mobile notifications are part of the **target design** below and are not implemented yet.
 
 The engine reuses AIHawk's resume-reading and job-site detection modules. It is not a fork that runs the complete AIHawk automatic application system. The code uses the MIT license, and examples contain fictional data only.
 
 ## Current implementation and target capabilities
+
+<details>
+<summary>Compare current and planned capabilities</summary>
 
 | Capability | Current v0.1 | Next implementation |
 | --- | --- | --- |
@@ -18,11 +23,81 @@ The engine reuses AIHawk's resume-reading and job-site detection modules. It is 
 | Submission and tracking | Not implemented | Submission to supported, permitted job sites and receipt verification |
 | LLM | Select existing evidence IDs after explicit consent | Verifiable outputs from analysis and writing agents |
 
+</details>
+
 The current score is not a hiring probability or eligibility determination. Compound conditions such as salary, location, and work authorization need manual review. The LLM integration has been tested with mock responses; live paid calls have not been verified.
 
 ## Agent roles
 
 The names below describe **logical roles in the target system**. They do not mean that seven independent LLM agents are currently running. Independent tasks can run in parallel, while verification, approval, and submission follow the required order and state transitions.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/profile.svg" width="40" height="40" alt="" />
+<h3>01 · Profile</h3>
+<p><strong>Understand the resume</strong><br/>Turn confirmed experience into a profile with sources.</p>
+<p><sub>PARTIAL · Resume reading and evidence IDs</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/discovery.svg" width="40" height="40" alt="" />
+<h3>02 · Discovery</h3>
+<p><strong>Find the opportunities</strong><br/>Collect relevant postings from permitted sources.</p>
+<p><sub>PLANNED · Scheduled discovery</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/match.svg" width="40" height="40" alt="" />
+<h3>03 · Match</h3>
+<p><strong>Explain the fit</strong><br/>Compare requirements, career evidence, and prior records.</p>
+<p><sub>PARTIAL · Word overlap and history checks</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/writer.svg" width="40" height="40" alt="" />
+<h3>04 · Application Writer</h3>
+<p><strong>Prepare the materials</strong><br/>Draft application content using confirmed career facts.</p>
+<p><sub>PARTIAL · Source excerpts and review packets</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/verification.svg" width="40" height="40" alt="" />
+<h3>05 · Verification</h3>
+<p><strong>Check before approval</strong><br/>Compare drafts against source evidence and flag gaps.</p>
+<p><sub>PARTIAL · Source-text consistency checks</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/approval.svg" width="40" height="40" alt="" />
+<h3>YOU · Human approval</h3>
+<p><strong>Make the decision</strong><br/>Approve selected items and exact versions before submission.</p>
+<p><sub>TODAY · Document review; mobile gate planned</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/submission.svg" width="40" height="40" alt="" />
+<h3>06 · Submission</h3>
+<p><strong>Execute approved work</strong><br/>Submit only approved applications; pause on uncertainty.</p>
+<p><sub>PLANNED · No current submission route</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/icons/followup.svg" width="40" height="40" alt="" />
+<h3>07 · Follow-up</h3>
+<p><strong>Track what happened</strong><br/>Verify receipts, track status, and suggest next actions.</p>
+<p><sub>PLANNED · External messages need approval</sub></p>
+</td>
+</tr>
+</table>
+
+### How the planned crew works together
+
+![Planned: research → prepare → human approval → approved submission and follow-up](docs/assets/workflow.en.svg)
+
+**Planned flow:** Profile / Discovery / Match → Writer / Verification → **you approve selected versions** → Submission / Follow-up. This is a design summary, not an operational service.
+
+<details>
+<summary>Technical role map: inputs, outputs, and boundaries</summary>
 
 | Role | Input → output | Target execution location | Current code / status |
 | --- | --- | --- | --- |
@@ -34,11 +109,16 @@ The names below describe **logical roles in the target system**. They do not mea
 | **Submission Agent** — application execution | Valid approval for an individual application and the exact document version → receipt evidence or a hold | Isolated server browser worker | Not implemented; current site detection does not submit applications |
 | **Follow-up Agent** — progress tracking | Receipt evidence and permitted reply information → status and suggested next actions | Server research worker | Not implemented; sending external messages requires separate approval |
 
+</details>
+
 Unclear experience, degrees, skills, or work authorization remain questions for the user. A new resume draft is not automatically promoted to a confirmed profile. Text within resumes and job postings is data, not executable agent instructions.
 
 The **Scheduler / Orchestrator** is ordinary server code that manages schedules, work distribution, retries, and state. The **Approval / Notification Service** manages user authentication, approval validity, and notifications. Neither service delegates authorization decisions to an LLM.
 
 ## Current architecture — local v0.1
+
+<details>
+<summary>View the local architecture diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -53,9 +133,14 @@ flowchart LR
   E -. Explicit consent and configuration .-> AI[Optional external LLM]
 ```
 
+</details>
+
 The computer must remain on while using the local app. The current `approved` state means **approval of review materials**, not permission to submit an external application.
 
 ## Target architecture — a service that runs while the computer is off
+
+<details>
+<summary>View the target server architecture diagram</summary>
 
 ```mermaid
 flowchart TB
@@ -85,6 +170,8 @@ flowchart TB
   N --> CHANNEL[User choice: Telegram / Slack / email / Web Push]
   CHANNEL --> PHONE
 ```
+
+</details>
 
 Here, an open-source engine refers to **the scope of source-code publication**, not a public API or public data server. The library runs inside private workers, and personal data resides in private storage outside Git.
 
