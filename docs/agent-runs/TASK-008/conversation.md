@@ -46,3 +46,7 @@ Static and semantic QA is accepted, with Product's local visual acceptance recor
 ## Operations → Project owner
 
 Prepared `docs/agent-runs/TASK-008/summary.md` from the accepted result, including user-visible changes, validation, and implementation limits. Publication targets a review branch stacked on TASK-007; merge and deployment remain with the project owner.
+
+## Operations — publication verification
+
+Published the QA-accepted branch and opened PR #4 against `codex/task-007-bilingual-readme`. GitHub reports the PR as open and the expected head commit. No hosted checks are configured for this documentation branch. The public English and Korean README pages were inspected on GitHub: the hero, role icons/cards, approval-flow illustration, disclosure controls, and language navigation render correctly. Private assets are byte-identical and their relative links passed local QA; the private page was not independently rendered in an authenticated browser during this check. No merge or deployment occurred.
